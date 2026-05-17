@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Access Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --border: #1e1e2e;
+      --accent: #00f5c4;
+      --accent2: #7b61ff;
+      --text: #e8e8f0;
+      --muted: #555570;
+      --danger: #ff4f6d;
+      --ok: #00f5c4;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Ambient background blobs */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.12;
+      pointer-events: none;
+      animation: drift 12s ease-in-out infinite alternate;
+    }
+    .blob1 { width: 500px; height: 500px; background: var(--accent2); top: -150px; left: -150px; animation-delay: 0s; }
+    .blob2 { width: 400px; height: 400px; background: var(--accent); bottom: -100px; right: -100px; animation-delay: -4s; }
+    .blob3 { width: 300px; height: 300px; background: var(--danger); bottom: 100px; left: 50px; animation-delay: -8s; }
+
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(30px, 20px) scale(1.05); }
+    }
+
+    .card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 48px 44px;
+      width: min(480px, 92vw);
+      text-align: center;
+      box-shadow: 0 0 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04);
+      animation: cardIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(30px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .icon-ring {
+      width: 72px; height: 72px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(0,245,196,0.15), rgba(123,97,255,0.15));
+      border: 1px solid rgba(0,245,196,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+      animation: pulse-ring 3s ease-in-out infinite;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0,245,196,0.2); }
+      50%       { box-shadow: 0 0 0 12px rgba(0,245,196,0); }
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #fff 40%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    p.subtitle {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 36px;
+    }
+
+    /* Permission items */
+    .perms {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .perm-item {
+      flex: 1;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 12px;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .perm-item .perm-icon { font-size: 22px; margin-bottom: 8px; }
+    .perm-item .perm-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .perm-item .perm-status {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      margin-top: 6px;
+      color: var(--muted);
+      transition: color 0.3s;
+    }
+    .perm-item.granted { border-color: rgba(0,245,196,0.35); background: rgba(0,245,196,0.05); }
+    .perm-item.granted .perm-status { color: var(--ok); }
+    .perm-item.denied  { border-color: rgba(255,79,109,0.35); background: rgba(255,79,109,0.05); }
+    .perm-item.denied  .perm-status { color: var(--danger); }
+
+    /* Main button */
+    .btn {
+      position: relative;
+      width: 100%;
+      padding: 17px;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #000;
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+      box-shadow: 0 4px 24px rgba(0,245,196,0.25), 0 0 0 1px rgba(0,245,196,0.1);
+    }
+    .btn:hover  { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,245,196,0.35); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      transform: scale(0);
+      animation: ripple 0.6s linear;
+      pointer-events: none;
+    }
+    @keyframes ripple {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* Data display */
+    .data-box {
+      margin-top: 24px;
+      text-align: left;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: none;
+      animation: fadeUp 0.4s ease both;
+    }
+    .data-box.show { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .data-box h3 {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .data-row {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .data-row:last-child { border-bottom: none; }
+    .data-row .key { color: var(--muted); }
+    .data-row .val { color: var(--accent); text-align: right; max-width: 60%; word-break: break-all; }
+
+    /* Camera preview */
+    #camera-wrap {
+      margin-top: 20px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: none;
+      position: relative;
+    }
+    #camera-wrap.show { display: block; }
+    #camera-preview {
+      width: 100%;
+      display: block;
+      border-radius: 13px;
+    }
+    .cam-label {
+      position: absolute;
+      top: 10px; left: 10px;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      background: rgba(0,0,0,0.6);
+      color: var(--accent);
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.1em;
+    }
+
+    .error-msg {
+      margin-top: 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--danger);
+      background: rgba(255,79,109,0.08);
+      border: 1px solid rgba(255,79,109,0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: none;
+      text-align: left;
+      line-height: 1.6;
+    }
+    .error-msg.show { display: block; }
+
+    .footer-note {
+      margin-top: 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+
+  <div class="card">
+    <div class="icon-ring">📡</div>
+    <h1>Access Portal</h1>
+    <p class="subtitle">Click the button below to grant location &amp; camera access.<br>No data leaves your device.</p>
+
+    <div class="perms">
+      <div class="perm-item" id="perm-location">
+        <div class="perm-icon">📍</div>
+        <div class="perm-label">Location</div>
+        <div class="perm-status" id="loc-status">Pending</div>
+      </div>
+      <div class="perm-item" id="perm-camera">
+        <div class="perm-icon">📷</div>
+        <div class="perm-label">Camera</div>
+        <div class="perm-status" id="cam-status">Pending</div>
+      </div>
+    </div>
+
+    <button class="btn" id="access-btn" onclick="requestAccess(event)">
+      ⚡ Grant Access
+    </button>
+
+    <div class="error-msg" id="error-msg"></div>
+
+    <div class="data-box" id="loc-data">
+      <h3>// Location Data</h3>
+      <div class="data-row"><span class="key">Latitude</span><span class="val" id="d-lat">—</span></div>
+      <div class="data-row"><span class="key">Longitude</span><span class="val" id="d-lon">—</span></div>
+      <div class="data-row"><span class="key">Accuracy</span><span class="val" id="d-acc">—</span></div>
+      <div class="data-row"><span class="key">Altitude</span><span class="val" id="d-alt">—</span></div>
+      <div class="data-row"><span class="key">Timestamp</span><span class="val" id="d-time">—</span></div>
+    </div>
+
+    <div id="camera-wrap">
+      <video id="camera-preview" autoplay playsinline muted></video>
+      <div class="cam-label">● LIVE</div>
+    </div>
+
+    <p class="footer-note">🔒 All data stays local. No server requests are made.</p>
+  </div>
+
+  <script>
+    let stream = null;
+
+    async function requestAccess(e) {
+      const btn = document.getElementById('access-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Requesting…';
+
+      // Ripple effect
+      const r = document.createElement('span');
+      r.className = 'ripple';
+      const rect = btn.getBoundingClientRect();
+      r.style.width = r.style.height = Math.max(rect.width, rect.height) + 'px';
+      r.style.left = (e.clientX - rect.left - r.offsetWidth / 2) + 'px';
+      r.style.top  = (e.clientY - rect.top  - r.offsetHeight / 2) + 'px';
+      btn.appendChild(r);
+      setTimeout(() => r.remove(), 700);
+
+      clearError();
+      let locOk = false, camOk = false;
+
+      // 1. Location
+      try {
+        const pos = await new Promise((res, rej) =>
+          navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 10000 })
+        );
+        const c = pos.coords;
+        document.getElementById('d-lat').textContent  = c.latitude.toFixed(6) + '°';
+        document.getElementById('d-lon').textContent  = c.longitude.toFixed(6) + '°';
+        document.getElementById('d-acc').textContent  = c.accuracy.toFixed(1) + ' m';
+        document.getElementById('d-alt').textContent  = c.altitude !== null ? c.altitude.toFixed(1) + ' m' : 'N/A';
+        document.getElementById('d-time').textContent = new Date(pos.timestamp).toLocaleTimeString();
+        document.getElementById('loc-data').classList.add('show');
+        setPermState('perm-location', 'loc-status', 'granted', '✓ Granted');
+        locOk = true;
+      } catch (err) {
+        setPermState('perm-location', 'loc-status', 'denied', '✗ Denied');
+        showError('Location: ' + (err.message || 'Permission denied'));
+      }
+
+      // 2. Camera
+      try {
+        if (stream) { stream.getTracks().forEach(t => t.stop()); }
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        const video = document.getElementById('camera-preview');
+        video.srcObject = stream;
+        document.getElementById('camera-wrap').classList.add('show');
+        setPermState('perm-camera', 'cam-status', 'granted', '✓ Live');
+        camOk = true;
+      } catch (err) {
+        setPermState('perm-camera', 'cam-status', 'denied', '✗ Denied');
+        showError('Camera: ' + (err.message || 'Permission denied'));
+      }
+
+      // Update button
+      if (locOk && camOk) {
+        btn.textContent = '✓ All Access Granted';
+        btn.style.background = 'linear-gradient(135deg, #00f5c4, #00c896)';
+      } else if (locOk || camOk) {
+        btn.textContent = '⚠ Partial Access — Retry';
+        btn.disabled = false;
+      } else {
+        btn.textContent = '✗ Denied — Try Again';
+        btn.disabled = false;
+      }
+    }
+
+    function setPermState(itemId, statusId, state, label) {
+      const item = document.getElementById(itemId);
+      item.classList.remove('granted', 'denied');
+      item.classList.add(state);
+      document.getElementById(statusId).textContent = label;
+    }
+
+    function clearError() {
+      const e = document.getElementById('error-msg');
+      e.textContent = '';
+      e.classList.remove('show');
+    }
+
+    function showError(msg) {
+      const e = document.getElementById('error-msg');
+      e.textContent += (e.textContent ? '\n' : '') + '⚠ ' + msg;
+      e.classList.add('show');
+    }
+  </script>
+</body>
+</html>
